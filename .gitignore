@@ -1,0 +1,25 @@
+# Private / non-public docs
+NOTES.md
+notes/
+CLAUDE.md
+
+# Node / Vite
+node_modules/
+dist/
+*.local
+
+# Python (scripts/)
+.venv/
+__pycache__/
+*.pyc
+
+# Raw data downloads (large; only processed output in public/data/ is committed)
+scripts/raw/
+*.pgn
+*.zst
+*.csv
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
