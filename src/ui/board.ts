@@ -4,6 +4,7 @@
 
 import { Chessground } from '@lichess-org/chessground';
 import type { Api } from '@lichess-org/chessground/api';
+import type { DrawBrushes } from '@lichess-org/chessground/draw';
 import type { Color, Key } from '@lichess-org/chessground/types';
 import { Chess, type Move, type Square } from 'chess.js';
 
@@ -52,6 +53,10 @@ export class Board {
       },
       premovable: { enabled: false },
       draggable: { showGhost: true },
+      drawable: {
+        // Merged into chessground's default brushes.
+        brushes: { accent: { key: 'ac', color: '#c9a45c', opacity: 0.85, lineWidth: 12 } } as unknown as DrawBrushes,
+      },
     });
     this.sync();
   }
@@ -97,6 +102,14 @@ export class Board {
     this.sync();
   }
 
+  /** Reset to the start position and replay SAN moves (keeps history + last-move highlight). */
+  setLine(sans: string[]): void {
+    this.closePromotion();
+    this.chess.reset();
+    for (const san of sans) this.chess.move(san);
+    this.sync();
+  }
+
   flip(): void {
     this.cg.toggleOrientation();
     this.closePromotion();
@@ -109,6 +122,13 @@ export class Board {
   setMovable(m: Mover): void {
     this.movable = m;
     this.sync();
+  }
+
+  /** Show hint arrows from UCI moves (e.g. "e2e4"); pass [] to clear. */
+  setArrows(ucis: string[], brush = 'accent'): void {
+    this.cg.setAutoShapes(
+      ucis.map((u) => ({ orig: u.slice(0, 2) as Key, dest: u.slice(2, 4) as Key, brush })),
+    );
   }
 
   setCoordinates(on: boolean): void {
@@ -125,6 +145,7 @@ export class Board {
 
   /** Push chess.js state to chessground. */
   private sync(): void {
+    this.cg.setAutoShapes([]);
     const turn = toColor(this.chess.turn());
     const last = this.chess.history({ verbose: true }).at(-1);
     const canMove = this.movable === 'both' || this.movable === turn;

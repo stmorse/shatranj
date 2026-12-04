@@ -149,36 +149,182 @@ button {
   background: var(--surface-2);
 }
 
+.icon-btn:focus-visible,
+.mv:focus-visible,
+.book-row:focus-visible,
+.seg button:focus-visible {
+  outline: 1px solid var(--muted);
+  outline-offset: -1px;
+}
+
 .icon-btn:active {
   background: var(--border);
 }
 
-/* ---- move list ------------------------------------------------------------- */
+/* ---- move line ------------------------------------------------------------- */
 
-.move-list {
-  flex: 1 1 auto;
-  min-height: 0;
+.move-line {
+  max-height: 7.5em;
   overflow-y: auto;
-  display: grid;
-  grid-template-columns: 2.5em 1fr 1fr;
-  align-content: start;
-  row-gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px 0;
   font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.move-line:empty {
+  display: none;
 }
 
 .mv-num {
   color: var(--muted);
-  padding: 2px 0;
+  padding: 2px 2px 2px 6px;
 }
 
 .mv {
-  padding: 2px 6px;
+  border: 0;
+  background: none;
+  padding: 2px 5px;
   border-radius: 4px;
+  cursor: pointer;
+}
+
+.mv:hover {
+  background: var(--surface-2);
+}
+
+.mv.ahead {
+  color: var(--muted);
+  opacity: 0.6;
 }
 
 .mv.current {
   background: var(--surface-2);
   color: var(--accent);
+}
+
+/* ---- explorer -------------------------------------------------------------- */
+
+.op-name {
+  min-height: 2.9em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.3;
+}
+
+.op-name .eco {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.seg {
+  display: flex;
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 2px;
+}
+
+.seg button {
+  flex: 1;
+  border: 0;
+  background: none;
+  padding: 5px 0;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.seg button.active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.book {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -4px;
+}
+
+.book .empty {
+  display: block;
+  padding: 8px 4px;
+}
+
+.book-row {
+  display: grid;
+  grid-template-columns: 4.2em 3em 3.4em 1fr;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 4px;
+  border-radius: 4px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+button.book-row:hover {
+  background: var(--surface-2);
+}
+
+.book-row .san {
+  font-weight: 600;
+}
+
+.book-row .share,
+.book-row .games {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.book-row.total {
+  cursor: default;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.book-row.total .san {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.wdb {
+  display: flex;
+  height: 16px;
+  border-radius: 3px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.wdb span {
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.wdb .w {
+  background: #d9dce1;
+  color: #23262b;
+}
+
+.wdb .d {
+  background: #5d636d;
+  color: #e2e4e8;
+}
+
+.wdb .b {
+  background: #0d0e10;
+  color: #a8adb5;
 }
 
 /* ---- mobile ---------------------------------------------------------------- */
@@ -230,7 +376,19 @@ button {
     min-height: 120px;
   }
 
-  .move-list {
-    max-height: 30dvh;
+  .book {
+    max-height: 34dvh;
+  }
+
+  /* Keep navigation within thumb reach, right under the board. */
+  .panel .controls {
+    order: -1;
+    margin: -4px 0 0;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .op-name {
+    min-height: 0;
   }
 }
