@@ -4,19 +4,29 @@
 
 import { Chess } from 'chess.js';
 import { bookMeta, bookMoves, type BookMove, type BookSource } from '../openings/book';
+import { positionKey } from '../openings/key';
 import { openingName } from '../openings/names';
+import { addLine, hasLine, removeLast, type Side } from '../openings/repertoire';
+import { loadRepertoire, saveRepertoire } from '../openings/repStore';
 import type { Cleanup } from '../router';
 import { loadSettings, updateSettings } from '../settings';
 import { Board } from '../ui/board';
 import { iconButton, icons } from '../ui/icons';
 import { boardLayout } from '../ui/layout';
 import { renderMoveLine } from '../ui/moveList';
+import { openingsTabs } from '../ui/subtabs';
+import { trainView } from './train';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 const full = new Intl.NumberFormat('en');
 
-export function openingsView(el: HTMLElement): Cleanup {
+export function openingsView(el: HTMLElement, sub: string[]): Cleanup {
+  return sub[0] === 'train' ? trainView(el) : explorerView(el);
+}
+
+function explorerView(el: HTMLElement): Cleanup {
   const settings = loadSettings();
+  const repertoire = loadRepertoire();
   let source: BookSource = settings.bookSource;
   let line: string[] = [];
   let cursor = 0;
@@ -46,8 +56,13 @@ export function openingsView(el: HTMLElement): Cleanup {
   });
   const bookEl = div('book');
   const lineEl = div('move-line');
+  const noteEl = div('note');
   const controls = div('controls');
-  panel.append(nameEl, toggle, bookEl, lineEl, controls);
+  panel.append(openingsTabs('explore'), nameEl, toggle, bookEl, lineEl, noteEl, controls);
+
+  // Repertoire side follows the board: white at the bottom = White repertoire.
+  const side = (): Side => board.orientation;
+  const sideLabel = () => (side() === 'white' ? 'White' : 'Black');
 
   const board = new Board(boardSlot, {
     coordinates: settings.coordinates,
@@ -70,12 +85,43 @@ export function openingsView(el: HTMLElement): Cleanup {
     refresh();
   };
 
+  const bookmark = iconButton(icons.bookmark, 'Add line to repertoire', () => toggleLine());
+  bookmark.classList.add('bookmark');
   controls.append(
     iconButton(icons.first, 'Start', () => goto(0)),
     iconButton(icons.back, 'Back', () => goto(cursor - 1)),
     iconButton(icons.forward, 'Forward', () => goto(cursor + 1)),
-    iconButton(icons.flip, 'Flip board', () => board.flip()),
+    iconButton(icons.flip, 'Flip board', () => {
+      board.flip();
+      refresh();
+    }),
+    bookmark,
   );
+
+  let noteTimer = 0;
+  function note(text: string) {
+    noteEl.textContent = text;
+    noteEl.classList.add('show');
+    clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(() => noteEl.classList.remove('show'), 3500);
+  }
+
+  /** Save the current line, or if it's already saved, remove its last move. */
+  function toggleLine() {
+    const cur = line.slice(0, cursor);
+    if (!cur.length) return;
+    const rep = repertoire[side()];
+    if (hasLine(rep, cur)) {
+      removeLast(rep, cur);
+      note(`Removed ${moveLabel(cur.length - 1, cur[cur.length - 1])} from ${sideLabel()}`);
+    } else {
+      const res = addLine(rep, side(), cur);
+      const r = res.replaced[0];
+      note(r ? `${sideLabel()}: replaced ${moveLabel(r[0], r[1])} with ${r[2]}` : `Saved to ${sideLabel()}`);
+    }
+    saveRepertoire(repertoire);
+    refresh();
+  }
 
   // ---- rendering ----
   async function refresh() {
@@ -83,6 +129,14 @@ export function openingsView(el: HTMLElement): Cleanup {
     for (const [s, b] of toggleBtns) b.classList.toggle('active', s === source);
     renderMoveLine(lineEl, line, cursor, goto);
     board.setArrows([]);
+
+    const saved = hasLine(repertoire[side()], line.slice(0, cursor));
+    bookmark.innerHTML = saved ? icons.bookmarkFilled : icons.bookmark;
+    bookmark.classList.toggle('on', saved);
+    bookmark.disabled = cursor === 0;
+    const label = saved ? `Remove last move from ${sideLabel()} repertoire` : `Add line to ${sideLabel()} repertoire`;
+    bookmark.title = label;
+    bookmark.setAttribute('aria-label', label);
 
     const fen = board.fen;
     const fens = [new Chess().fen(), ...board.history().map((m) => m.after)];
@@ -114,6 +168,7 @@ export function openingsView(el: HTMLElement): Cleanup {
       return;
     }
     const pos = new Chess(fen);
+    const repMoves = repertoire[side()].nodes[positionKey(fen)] ?? [];
     const posTotal = moves.reduce((a, m) => a + m.total, 0);
 
     for (const m of moves) {
@@ -127,6 +182,7 @@ export function openingsView(el: HTMLElement): Cleanup {
       const row = document.createElement('button');
       row.type = 'button';
       row.className = 'book-row';
+      if (repMoves.includes(m.uci)) row.classList.add('in-rep');
       row.title = `${full.format(m.total)} games`;
       row.append(span('san', san), span('share', sharePct(m.total, posTotal)), span('games', compact.format(m.total)), wdbBar(m));
       row.addEventListener('click', () => board.play(san) && onBookPlay(san));
@@ -217,4 +273,8 @@ function wdbBar(m: BookMove): HTMLElement {
 function sharePct(n: number, total: number): string {
   const p = (100 * n) / total;
   return p < 1 ? '<1%' : `${Math.round(p)}%`;
+}
+
+function moveLabel(ply: number, san: string): string {
+  return `${Math.floor(ply / 2) + 1}.${ply % 2 ? '..' : ''}${san}`;
 }

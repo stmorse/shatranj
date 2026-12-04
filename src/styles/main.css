@@ -229,8 +229,10 @@ button {
   padding: 2px;
 }
 
-.seg button {
+.seg button,
+.seg a {
   flex: 1;
+  text-align: center;
   border: 0;
   background: none;
   padding: 5px 0;
@@ -240,6 +242,19 @@ button {
   cursor: pointer;
 }
 
+.seg a {
+  padding: 5px 0;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.seg.locked {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.seg a.active,
 .seg button.active {
   background: var(--surface-2);
   color: var(--text);
@@ -327,6 +342,151 @@ button.book-row:hover {
   color: #a8adb5;
 }
 
+.book-row.in-rep .san::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px -2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.icon-btn.bookmark.on {
+  color: var(--accent);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: none;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 0;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s, max-height 0.2s;
+}
+
+.note.show {
+  max-height: 3em;
+  opacity: 1;
+}
+
+/* ---- trainer --------------------------------------------------------------- */
+
+.train-stats {
+  display: flex;
+  gap: 8px;
+}
+
+.train-stats .muted {
+  line-height: 1.5;
+}
+
+.link {
+  color: var(--accent);
+}
+
+.stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  background: var(--bg);
+  border-radius: 6px;
+}
+
+.stat .n {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat .l {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.train-status {
+  min-height: 1.5em;
+  text-align: center;
+  font-weight: 500;
+}
+
+.train-status.good {
+  color: #8fbf7f;
+}
+
+.train-status.bad {
+  color: #d9776b;
+}
+
+.train-status.new {
+  color: var(--accent);
+}
+
+.train-status.muted {
+  font-weight: 400;
+}
+
+.train-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.train-actions:empty {
+  display: none;
+}
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 9px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn:hover {
+  border-color: var(--muted);
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1b1d21;
+  font-weight: 600;
+}
+
+.btn.primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  filter: none;
+}
+
+.btn.primary:disabled {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.controls[hidden] {
+  display: none;
+}
+
 /* ---- mobile ---------------------------------------------------------------- */
 
 @media (max-width: 760px) {
@@ -390,5 +550,10 @@ button.book-row:hover {
 
   .op-name {
     min-height: 0;
+  }
+
+  .op-name:empty,
+  .train-status:empty {
+    display: none;
   }
 }

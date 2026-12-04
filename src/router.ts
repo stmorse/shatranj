@@ -1,8 +1,9 @@
-// Minimal hash router: #/openings, #/tactics, #/play.
+// Minimal hash router: #/openings, #/openings/train, #/tactics, #/play.
+// The first segment picks the route; the rest is passed to the view.
 // Each view mounts into a container and returns a cleanup function.
 
 export type Cleanup = () => void;
-export type View = (el: HTMLElement) => Cleanup | void;
+export type View = (el: HTMLElement, sub: string[]) => Cleanup | void;
 
 export interface Route {
   path: string;
@@ -14,7 +15,7 @@ export function startRouter(routes: Route[], outlet: HTMLElement, onChange: (pat
   let cleanup: Cleanup | void;
 
   const render = () => {
-    const path = location.hash.replace(/^#\/?/, '').split('/')[0];
+    const [path, ...sub] = location.hash.replace(/^#\/?/, '').split('/');
     const route = routes.find((r) => r.path === path);
     if (!route) {
       location.replace(`#/${routes[0].path}`);
@@ -22,7 +23,7 @@ export function startRouter(routes: Route[], outlet: HTMLElement, onChange: (pat
     }
     cleanup?.();
     outlet.replaceChildren();
-    cleanup = route.view(outlet);
+    cleanup = route.view(outlet, sub.filter(Boolean));
     onChange(route.path);
   };
 
