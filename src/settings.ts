@@ -1,5 +1,6 @@
 import type { BookSource } from './openings/book';
 import { store } from './storage';
+import type { Phase } from './tactics/themes';
 
 export type TrainSides = 'white' | 'black' | 'both';
 
@@ -7,11 +8,21 @@ export interface Settings {
   coordinates: boolean;
   bookSource: BookSource;
   trainSides: TrainSides;
+  puzzleRating: number;
+  puzzlePhase: Phase;
+  puzzleThemes: string[];
 }
 
 const KEY = 'settings';
 const VERSION = 1;
-const DEFAULTS: Settings = { coordinates: true, bookSource: 'masters', trainSides: 'both' };
+const DEFAULTS: Settings = {
+  coordinates: true,
+  bookSource: 'masters',
+  trainSides: 'both',
+  puzzleRating: 1500,
+  puzzlePhase: 'middlegame',
+  puzzleThemes: [],
+};
 
 export function loadSettings(): Settings {
   return { ...DEFAULTS, ...store.get<Partial<Settings>>(KEY, VERSION, {}) };
