@@ -781,6 +781,43 @@ button.book-row:hover {
   background: var(--muted);
 }
 
+/* ---- play ------------------------------------------------------------------ */
+
+.play-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.play-setup[hidden] {
+  display: none;
+}
+
+.play-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.play-actions .btn {
+  flex: 1;
+}
+
+.panel.play .move-line {
+  max-height: none;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.pz-info:empty {
+  display: none;
+}
+
+.pz-rating .step:disabled {
+  opacity: 0.35;
+  cursor: default;
+  border-color: var(--border);
+}
+
 /* ---- mobile ---------------------------------------------------------------- */
 
 @media (max-width: 760px) {
@@ -849,6 +886,10 @@ button.book-row:hover {
   .op-name:empty,
   .train-status:empty {
     display: none;
+  }
+
+  .panel.play .move-line {
+    max-height: 7.5em;
   }
 
   /* Puzzles: status first, then the action button. */

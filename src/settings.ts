@@ -4,6 +4,8 @@ import type { Phase } from './tactics/themes';
 
 export type TrainSides = 'white' | 'black' | 'both';
 
+export type PlayAs = 'white' | 'black' | 'random';
+
 export interface Settings {
   coordinates: boolean;
   bookSource: BookSource;
@@ -13,6 +15,9 @@ export interface Settings {
   puzzleAuto: boolean;
   puzzlePhase: Phase;
   puzzleThemes: string[];
+  playAs: PlayAs;
+  /** Engine Elo; null = full strength. */
+  playElo: number | null;
 }
 
 const KEY = 'settings';
@@ -25,6 +30,8 @@ const DEFAULTS: Settings = {
   puzzleAuto: true,
   puzzlePhase: 'middlegame',
   puzzleThemes: [],
+  playAs: 'white',
+  playElo: 1500,
 };
 
 export function loadSettings(): Settings {
