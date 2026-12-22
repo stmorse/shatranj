@@ -1,4 +1,5 @@
 // Tactics: solve puzzles filtered by rating, game phase and motif.
+// Rating follows your puzzle rating by default (Auto).
 
 import type { Move } from 'chess.js';
 import { uciOf } from '../openings/repertoire';
@@ -6,20 +7,40 @@ import type { Cleanup } from '../router';
 import { loadSettings, updateSettings } from '../settings';
 import { pickPuzzle, RATING_WINDOW, type PuzzleFilter } from '../tactics/puzzles';
 import { PuzzleRun } from '../tactics/run';
-import { recordAttempt, seenIds } from '../tactics/store';
+import { provisional, type Glicko } from '../tactics/rating';
+import { loadTactics, recordAttempt, seenIds } from '../tactics/store';
 import { MOTIFS, PHASES, themeLabel, type Phase } from '../tactics/themes';
 import { Board } from '../ui/board';
 import { boardLayout } from '../ui/layout';
+import { tacticsTabs } from '../ui/subtabs';
+import { progressView } from './progress';
 
 const MIN_RATING = 600;
 const MAX_RATING = 2900;
 const SETUP_DELAY = 500;
 const REPLY_DELAY = 350;
 
-export function tacticsView(el: HTMLElement): Cleanup {
+export function tacticsView(el: HTMLElement, sub: string[]): Cleanup {
+  return sub[0] === 'progress' ? progressView(el) : puzzlesView(el);
+}
+
+/** Rating window center that tracks your rating, kept within the data's range. */
+export const autoRating = (g: Glicko) => clampRating(Math.round(g.r / 10) * 10);
+const clampRating = (r: number) => Math.min(MAX_RATING, Math.max(MIN_RATING, r));
+
+function puzzlesView(el: HTMLElement): Cleanup {
   const settings = loadSettings();
-  const filter: PuzzleFilter = { rating: settings.puzzleRating, phase: settings.puzzlePhase, themes: [...settings.puzzleThemes] };
-  let seen = seenIds();
+  const data = loadTactics();
+  let glicko = data.glicko;
+  let auto = settings.puzzleAuto;
+  const filter: PuzzleFilter = {
+    rating: auto ? autoRating(glicko) : settings.puzzleRating,
+    phase: settings.puzzlePhase,
+    themes: [...settings.puzzleThemes],
+  };
+  let seen = seenIds(data);
+  let hintLevel = 0;
+  let lastDelta: number | null = null;
   let run: PuzzleRun | null = null;
   let touched = false;
   let finished = false;
@@ -37,7 +58,7 @@ export function tacticsView(el: HTMLElement): Cleanup {
   const filtersEl = document.createElement('details');
   filtersEl.className = 'pz-filters';
   filtersEl.open = !matchMedia('(max-width: 760px)').matches;
-  panel.append(statusEl, infoEl, actions, filtersEl, scoreEl);
+  panel.append(tacticsTabs('puzzles'), statusEl, infoEl, actions, filtersEl, scoreEl);
 
   const board = new Board(boardSlot, {
     movable: 'none',
@@ -62,10 +83,17 @@ export function tacticsView(el: HTMLElement): Cleanup {
   const ratingRow = div('pz-rating');
   const ratingVal = span('val', '');
   const step = (d: number) => {
-    filter.rating = Math.min(MAX_RATING, Math.max(MIN_RATING, filter.rating + d));
+    auto = false;
+    filter.rating = clampRating(Math.round((filter.rating + d) / 100) * 100);
     filtersChanged();
   };
-  ratingRow.append(span('lbl', 'Rating'), textButton('−', () => step(-100), 'step'), ratingVal, textButton('+', () => step(100), 'step'));
+  const autoBtn = textButton('Auto', () => {
+    auto = !auto;
+    if (auto) filter.rating = autoRating(glicko);
+    filtersChanged();
+  }, 'chip');
+  autoBtn.title = 'Follow your puzzle rating';
+  ratingRow.append(span('lbl', 'Rating'), autoBtn, textButton('−', () => step(-100), 'step'), ratingVal, textButton('+', () => step(100), 'step'));
 
   const phaseSeg = div('seg');
   const phaseBtns = PHASES.map(([ph, label]) => {
@@ -96,16 +124,17 @@ export function tacticsView(el: HTMLElement): Cleanup {
 
   function renderFilters() {
     ratingVal.textContent = `${filter.rating - RATING_WINDOW}–${filter.rating + RATING_WINDOW}`;
+    autoBtn.classList.toggle('on', auto);
     for (const [ph, b] of phaseBtns) b.classList.toggle('active', ph === filter.phase);
     for (const [tag, b] of chipBtns) b.classList.toggle('on', filter.themes.includes(tag));
     clearChips.hidden = filter.themes.length === 0;
     const motifs = filter.themes.length ? filter.themes.map(themeLabel).join(', ') : 'All motifs';
     const phase = PHASES.find(([p]) => p === filter.phase)![1];
-    summary.textContent = `${filter.rating} · ${filter.phase === 'any' ? 'Any phase' : phase} · ${motifs}`;
+    summary.textContent = `${auto ? 'Auto' : filter.rating} · ${filter.phase === 'any' ? 'Any phase' : phase} · ${motifs}`;
   }
 
   function filtersChanged() {
-    updateSettings({ puzzleRating: filter.rating, puzzlePhase: filter.phase, puzzleThemes: filter.themes });
+    updateSettings({ puzzleRating: filter.rating, puzzleAuto: auto, puzzlePhase: filter.phase, puzzleThemes: filter.themes });
     renderFilters();
     // Swap the puzzle unless one is in progress.
     if (!touched || finished) next();
@@ -120,6 +149,14 @@ export function tacticsView(el: HTMLElement): Cleanup {
       statusEl.append(dot);
     }
     statusEl.append(text);
+  }
+
+  function renderScore() {
+    scoreEl.replaceChildren(span('me', `Your rating ${Math.round(glicko.r)}${provisional(glicko) ? '?' : ''}`));
+    if (lastDelta !== null) {
+      scoreEl.append(span(`delta ${lastDelta > 0 ? 'up' : lastDelta < 0 ? 'down' : ''}`, lastDelta > 0 ? `+${lastDelta}` : `${lastDelta}`));
+    }
+    if (score.total) scoreEl.append(span('sess', `${score.solved} / ${score.total} this session`));
   }
 
   function setActions(...btns: HTMLButtonElement[]) {
@@ -148,7 +185,8 @@ export function tacticsView(el: HTMLElement): Cleanup {
     board.setOrientation(run.solver);
     infoEl.append(span('rating', `Rating ${p.rating}`));
     status(`${run.solver === 'white' ? 'White' : 'Black'} to move`, 'turn');
-    setActions(textButton('Solution', showSolution, 'btn'));
+    hintLevel = 0;
+    setActions(textButton('Hint', hint, 'btn'), textButton('Solution', showSolution, 'btn'));
 
     later(() => {
       if (!run) return;
@@ -160,6 +198,7 @@ export function tacticsView(el: HTMLElement): Cleanup {
   function onUserMove(m: Move) {
     if (!run || finished) return;
     touched = true;
+    hintLevel = 0;
     const r = run;
     board.setMovable('none');
     const verdict = r.check(m.before, uciOf(m));
@@ -180,6 +219,22 @@ export function tacticsView(el: HTMLElement): Cleanup {
       board.setMovable(r.solver);
       status('Your move', 'turn');
     }, REPLY_DELAY);
+  }
+
+  /** First press marks the piece to move, second shows the move. Counts as a miss. */
+  function hint() {
+    if (!run || finished || !solverToMove()) return;
+    const uci = run.expected;
+    if (!uci) return;
+    run.failed = true;
+    touched = true;
+    hintLevel = Math.min(2, hintLevel + 1);
+    if (hintLevel === 1) board.setCircles([uci.slice(0, 2)]);
+    else board.setArrows([uci]);
+  }
+
+  function solverToMove(): boolean {
+    return !!run && board.chess.turn() === run.solver[0] && board.history().length > 0;
   }
 
   function showSolution() {
@@ -206,7 +261,14 @@ export function tacticsView(el: HTMLElement): Cleanup {
     clearTimers();
     board.setMovable('none');
     const ok = !run.failed;
-    recordAttempt(run.puzzle, ok);
+    const res = recordAttempt(run.puzzle, ok);
+    glicko = res.data.glicko;
+    lastDelta = res.delta;
+    if (auto) {
+      filter.rating = autoRating(glicko);
+      updateSettings({ puzzleRating: filter.rating });
+      renderFilters();
+    }
     seen.add(run.puzzle.id);
     score.total++;
     if (ok) score.solved++;
@@ -222,7 +284,7 @@ export function tacticsView(el: HTMLElement): Cleanup {
     const nextBtn = textButton('Next puzzle', next, 'btn primary');
     setActions(nextBtn);
     nextBtn.focus({ preventScroll: true });
-    scoreEl.textContent = `${score.solved} / ${score.total} solved this session`;
+    renderScore();
   }
 
   function playUci(uci: string) {
@@ -230,6 +292,7 @@ export function tacticsView(el: HTMLElement): Cleanup {
   }
 
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'h' && !finished) return hint();
     if (finished && (e.key === 'n' || e.key === 'Enter')) {
       e.preventDefault();
       next();
@@ -238,6 +301,7 @@ export function tacticsView(el: HTMLElement): Cleanup {
   window.addEventListener('keydown', onKey);
 
   renderFilters();
+  renderScore();
   next();
 
   return () => {

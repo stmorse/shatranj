@@ -21,3 +21,12 @@ export const openingsTabs = (active: 'explore' | 'train') =>
     ],
     active === 'explore' ? '#/openings' : '#/openings/train',
   );
+
+export const tacticsTabs = (active: 'puzzles' | 'progress') =>
+  subtabs(
+    [
+      ['#/tactics', 'Puzzles'],
+      ['#/tactics/progress', 'Progress'],
+    ],
+    active === 'puzzles' ? '#/tactics' : '#/tactics/progress',
+  );

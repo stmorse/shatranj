@@ -131,6 +131,11 @@ export class Board {
     );
   }
 
+  /** Circle squares (e.g. the piece a hint points at); pass [] to clear. */
+  setCircles(squares: string[], brush = 'accent'): void {
+    this.cg.setAutoShapes(squares.map((s) => ({ orig: s as Key, brush })));
+  }
+
   setCoordinates(on: boolean): void {
     this.cg.set({ coordinates: on });
     this.cg.redrawAll();

@@ -557,12 +557,27 @@ button.book-row:hover {
 }
 
 .pz-score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 13px;
   margin-top: auto;
 }
 
-.pz-score:empty {
-  display: none;
+.pz-score .me {
+  color: var(--text);
+}
+
+.pz-score .delta.up {
+  color: #8fbf7f;
+}
+
+.pz-score .delta.down {
+  color: #d9776b;
+}
+
+.pz-score .sess {
+  margin-left: auto;
 }
 
 .pz-filters {
@@ -662,6 +677,108 @@ button.book-row:hover {
 
 .chip.clear {
   border-style: dashed;
+}
+
+/* ---- tactics progress ------------------------------------------------------ */
+
+.page {
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.page .empty {
+  text-align: center;
+  padding: 40px 0;
+}
+
+.pg-rating {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.pg-rating .n {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.pg-rating .l {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pg-spark svg {
+  display: block;
+  width: 100%;
+  height: 64px;
+}
+
+.pg-spark-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.pg-motifs {
+  display: flex;
+  flex-direction: column;
+}
+
+.pg-h {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.pg-motif {
+  display: grid;
+  grid-template-columns: 9.5em 1fr 3em 2.5em;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.pg-motif:hover {
+  background: var(--surface);
+}
+
+.pg-motif .bar {
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.pg-motif .fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.pg-motif .pct {
+  text-align: right;
+}
+
+.pg-motif .cnt {
+  text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pg-motif.few {
+  color: var(--muted);
+}
+
+.pg-motif.few .fill {
+  background: var(--muted);
 }
 
 /* ---- mobile ---------------------------------------------------------------- */

@@ -9,6 +9,8 @@ export interface Settings {
   bookSource: BookSource;
   trainSides: TrainSides;
   puzzleRating: number;
+  /** Follow your puzzle rating instead of puzzleRating. */
+  puzzleAuto: boolean;
   puzzlePhase: Phase;
   puzzleThemes: string[];
 }
@@ -20,6 +22,7 @@ const DEFAULTS: Settings = {
   bookSource: 'masters',
   trainSides: 'both',
   puzzleRating: 1500,
+  puzzleAuto: true,
   puzzlePhase: 'middlegame',
   puzzleThemes: [],
 };
